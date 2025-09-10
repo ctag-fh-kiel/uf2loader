@@ -41,10 +41,11 @@
 #include "hardware/spi.h"
 
 #define SD_SPICH spi0
-#define SD_SPI_MISO 16
-#define SD_SPI_CS 17
-#define SD_SPI_SCK 18
-#define SD_SPI_MOSI 19
+
+#define SD_SPI_SCK     2
+#define SD_SPI_MOSI     3
+#define SD_SPI_MISO     4
+#define SD_SPI_CS       7
 
 #define SD_SPI_BAUDRATE_INIT (300 * 1000)
 #define SD_SPI_BAUDRATE (20 * 1000 * 1000)
