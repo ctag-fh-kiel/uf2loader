@@ -4,6 +4,27 @@
 
 static uint8_t i2c_inited = 0;
 
+typedef struct{
+    uint16_t pot_adc_values[8]; // raw adc values
+    // absolute positions of the pots, 0..1023
+    uint16_t pot_positions[4]; // absolute position 0..1023
+    // pot states, BIT0: fwd, BIT1: bwd, BIT2: fast (not implemented)
+    uint8_t pot_states[4]; // BIT0: fwd, BIT1: bwd, BIT2: fast
+    // step sequencer buttons
+    uint16_t d_btns; // BIT0-15: D1-D16, buttons e.g. for step sequencer
+    uint16_t d_btns_long_press; // BIT0-15: D1-D16
+    // function buttons
+    uint8_t f_btns; // BIT0: F1, BIT1: F2, BIT2: F3, BIT3: F4, BIT4: F5
+    uint8_t f_btns_long_press; // BIT0: F1, BIT1: F2, BIT2: F3, BIT3: F4, BIT4: F5
+    // system control buttons
+    // 0: rec, 1: play, 2: stop, 3: page up, 4: page down, 5: up cursor, 6: left cursor, 7: down cursor, 8: right cursor, 9: endless pot 1 (leftmost), 10: endless pot 2, 11: endless pot 3, 12: endless pot 4 (rightmost)
+    uint16_t mcl_btns;
+    // BIT0: MCL1, BIT1: MCL2, BIT2: MCL3, BIT3: MCL4, BIT4: MCL5, BIT5: MCL6, BIT6: MCL7, BIT7: MCL8, BIT8: MCL9, BIT9: MCL10, BIT10: MCL11, BIT11: MCL12
+    uint16_t mcl_btns_long_press;
+    // BIT0: MCL1, BIT1: MCL2, BIT2: MCL3, BIT3: MCL4, BIT4: MCL5, BIT5: MCL6, BIT6: MCL7, BIT7: MCL8, BIT8: MCL9, BIT9: MCL10, BIT10: MCL11, BIT11: MCL12
+    uint32_t systicks; // timestamp
+} ui_data_t;
+
 void init_i2c_kbd() {
     gpio_set_function(I2C_KBD_SCL, GPIO_FUNC_I2C);
     gpio_set_function(I2C_KBD_SDA, GPIO_FUNC_I2C);
@@ -16,48 +37,42 @@ void init_i2c_kbd() {
 
 int read_i2c_kbd() {
     int retval;
-    static int ctrlheld = 0;
-    uint16_t buff = 0;
-    unsigned char msg[2];
-    int c = -1;
-    msg[0] = 0x09;
+    ui_data_t buff;
+    static bool enter = false;
 
     if (i2c_inited == 0) return -1;
 
-    retval = i2c_write_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, msg, 1, false, 500000);
-    if (retval == PICO_ERROR_GENERIC || retval == PICO_ERROR_TIMEOUT) {
-        DEBUG_PRINT("I2C write err\n");
-        return -1;
-    }
-
-    sleep_ms(16);
-    retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, 2, false, 500000);
+    retval = i2c_read_timeout_us(I2C_KBD_MOD, I2C_KBD_ADDR, (unsigned char *) &buff, sizeof(ui_data_t), false, 500000);
     if (retval == PICO_ERROR_GENERIC || retval == PICO_ERROR_TIMEOUT) {
         DEBUG_PRINT("I2C read err\n");
         return -1;
     }
 
-    if (buff != 0) {
-        if (buff == 0x7e03)ctrlheld = 0;
-        else if (buff == 0x7e02) {
-            ctrlheld = 1;
-        } else if ((buff & 0xff) == 1) {//pressed
-            c = buff >> 8;
-            int realc = -1;
-            switch (c) {
-                default:
-                    realc = c;
-                    break;
-            }
-            c = realc;
-            if (c >= 'a' && c <= 'z' && ctrlheld)c = c - 'a' + 1;
+    if (buff.mcl_btns_long_press & (1 << 9)) {
+        if (!enter){
+            enter = true;
+            return 0x0A;
         }
-        return c;
+    }else{
+        enter = false;
     }
+
+    static uint16_t last_pot_position = 0;
+    if (last_pot_position > buff.pot_positions[0] + 20){
+        last_pot_position = buff.pot_positions[0];
+        return 0xb5;
+    }
+    if (last_pot_position < buff.pot_positions[0] - 20){
+        last_pot_position = buff.pot_positions[0];
+        return 0xb6;
+    }
+
     return -1;
 }
 
 int read_battery() {
+    return -1; // we don't have battery on this board
+
     int retval;
     uint16_t buff = 0;
     unsigned char msg[2];
