@@ -136,7 +136,7 @@ enum uf2_result_e __attribute__((optimize("-O0"))) load_application_from_uf2(con
   if (!prog_area_end)
   {
     text_directory_ui_set_status("Invalid bootloader!");
-    return UF2_UNKNOWN;
+    return UF2_INVALID_BOOTLOADER;
   }
 
   FILE* fp = fopen(filename, "rb");
@@ -144,7 +144,7 @@ enum uf2_result_e __attribute__((optimize("-O0"))) load_application_from_uf2(con
   if (fp == NULL)
   {
     DEBUG_PRINT("open %s fail: %s\n", filename, strerror(errno));
-    return UF2_UNKNOWN;
+    return UF2_FAILED_TO_OPEN;
   }
 
   struct uf2_block* b = &_block_buf;
@@ -193,7 +193,7 @@ enum uf2_result_e __attribute__((optimize("-O0"))) load_application_from_uf2(con
         if (FLASH_ERASE(b->target_addr, s.num_blks * b->payload_size) < 0)
         {
           // Don't even attempt to program if the erase fails
-          return UF2_UNKNOWN;
+          return UF2_ERASE_FAILED;
         }
 
         FLASH_PROG(b->target_addr, b->data, FLASH_PAGE_SIZE);

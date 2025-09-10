@@ -125,6 +125,18 @@ void load_firmware_by_path(const char *path)
       text_directory_ui_set_status("ERR: Bad UF2 file");
       DEBUG_PRINT("bad uf2\n");
       break;
+    case UF2_INVALID_BOOTLOADER:
+      text_directory_ui_set_status("ERR: Invalid bootloader");
+      DEBUG_PRINT("invalid bootloader\n");
+      break;
+    case UF2_FAILED_TO_OPEN:
+      text_directory_ui_set_status("ERR: Failed to open file");
+      DEBUG_PRINT("failed to open file\n");
+      break;
+    case UF2_ERASE_FAILED:
+      text_directory_ui_set_status("ERR: Flash erase failed");
+      DEBUG_PRINT("flash erase failed\n");
+      break;
     default:
       text_directory_ui_set_status("ERR: Unexpected error");
       DEBUG_PRINT("unexpected error\n");
