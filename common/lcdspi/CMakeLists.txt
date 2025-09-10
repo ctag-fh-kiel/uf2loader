@@ -6,13 +6,13 @@ set(CMAKE_C_STANDARD 11)
 
 project(lcdspi
         VERSION 0.0.1
-        DESCRIPTION "lcdspi for picocalc"
+        DESCRIPTION "SSD1309 OLED display driver for picocalc"
         )
 
 add_library(lcdspi INTERFACE)
 
 target_sources(lcdspi INTERFACE
-        lcdspi.c
+        ssd1309.c
         )
 
 target_link_libraries(lcdspi INTERFACE  pico_stdlib hardware_spi)
