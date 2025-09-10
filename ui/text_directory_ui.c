@@ -38,10 +38,10 @@
 #include "ui.h"
 
 // UI Layout Constants
-#define UI_WIDTH 280
-#define UI_HEIGHT 280
-#define UI_X 20  // Offset from top-left
-#define UI_Y 20
+#define UI_WIDTH 128
+#define UI_HEIGHT 64
+#define UI_X 0  // Offset from top-left
+#define UI_Y 0
 #define HEADER_TITLE_HEIGHT 20  // Height for the title header
 #define PATH_HEADER_HEIGHT 16   // Height for the current path display
 #define STATUS_BAR_HEIGHT 16    // Height for the status bar
