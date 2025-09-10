@@ -3,11 +3,11 @@
 
 // GPIOs for SPI interface (SD card)
 #define SD_SPI0         0
-#define SD_SCLK_PIN     18
-#define SD_MOSI_PIN     19
-#define SD_MISO_PIN     16
-#define SD_CS_PIN       17
-#define SD_DET_PIN 22
+#define SD_SCLK_PIN     2
+#define SD_MOSI_PIN     3
+#define SD_MISO_PIN     4
+#define SD_CS_PIN       7
+#define SD_DET_PIN 8
 
 #define LCD_SPI1    1
 #define LCD_SCK_PIN 10
