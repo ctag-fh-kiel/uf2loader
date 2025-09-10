@@ -108,6 +108,11 @@ enum bootmode_e read_bootmode()
 
   init_i2c_kbd();
 
+  while (read_i2c_kbd() > 0)
+  {
+    // drain the keypad input buffer
+  }
+
   int key;
   int end_time = time_us_32() + 500000; // 0.5s
 
@@ -116,14 +121,12 @@ enum bootmode_e read_bootmode()
     key = read_i2c_kbd();
     switch (key)
     {
-      case KEY_UP:
-      case KEY_F1:
-      case KEY_F5:
+      case 0xb3: // pg up
         return BOOT_SD;
-      case KEY_DOWN:
-      case KEY_F3:
+      case 0xb4: // pg down
         return BOOT_UPDATE;
       default:
+        return BOOT_DEFAULT;
         break;
     }
   }
@@ -152,6 +155,7 @@ int main()
   if (mode == BOOT_UPDATE)
   {
     DEBUG_PRINT("Entering BOOTSEL mode\n");
+    reset_stm32();
     reset_usb_boot(0, 0);
   }
 
@@ -159,6 +163,7 @@ int main()
   if (mode == BOOT_DEFAULT)
   {
     DEBUG_PRINT("Boot application from flash\n");
+    reset_stm32();
     launch_application();
   }
 
@@ -187,11 +192,13 @@ int main()
     {
       DEBUG_PRINT("Launch UI\n");
       // launch ui app now in ram
+      reset_stm32();
       launch_application_from_ram();
     }
   }
 
   // just fall back to bootsel here on failure until LCD is implemented
   // falling back to the application gave misleading feedback to users
+  reset_stm32();
   reset_usb_boot(0, 0);
 }

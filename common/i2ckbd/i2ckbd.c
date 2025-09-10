@@ -25,7 +25,19 @@ typedef struct{
     uint32_t systicks; // timestamp
 } ui_data_t;
 
+void reset_stm32(){
+    // set output pin
+    gpio_init(STM32RESET_PIN);
+    gpio_set_dir(STM32RESET_PIN, GPIO_OUT);
+    // reset the stm32
+    gpio_put(STM32RESET_PIN, 0);
+    sleep_ms(10);
+    gpio_put(STM32RESET_PIN, 1);
+    sleep_ms(50);
+}
+
 void init_i2c_kbd() {
+    reset_stm32();
     gpio_set_function(I2C_KBD_SCL, GPIO_FUNC_I2C);
     gpio_set_function(I2C_KBD_SDA, GPIO_FUNC_I2C);
     i2c_init(I2C_KBD_MOD, I2C_KBD_SPEED);
@@ -39,6 +51,8 @@ int read_i2c_kbd() {
     int retval;
     ui_data_t buff;
     static bool enter = false;
+    static bool page_up = false;
+    static bool page_down = false;
 
     if (i2c_inited == 0) return -1;
 
@@ -48,6 +62,7 @@ int read_i2c_kbd() {
         return -1;
     }
 
+    // enter
     if (buff.mcl_btns_long_press & (1 << 9)) {
         if (!enter){
             enter = true;
@@ -57,11 +72,35 @@ int read_i2c_kbd() {
         enter = false;
     }
 
+    // page up
+    if (buff.mcl_btns & (1 << 3)){
+        if (!page_up){
+            page_up = true;
+            return 0xb3;
+        }
+    }
+    else{
+        page_up = false;
+    }
+
+    // page down
+    if (buff.mcl_btns & (1 << 4)){
+        if (!page_down){
+            page_down = true;
+            return 0xb4;
+        }
+    }
+    else{
+        page_down = false;
+    }
+
     static uint16_t last_pot_position = 0;
+    // up
     if (last_pot_position > buff.pot_positions[0] + 20){
         last_pot_position = buff.pot_positions[0];
         return 0xb5;
     }
+    // down
     if (last_pot_position < buff.pot_positions[0] - 20){
         last_pot_position = buff.pot_positions[0];
         return 0xb6;
