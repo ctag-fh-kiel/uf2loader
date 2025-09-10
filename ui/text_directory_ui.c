@@ -305,7 +305,7 @@ static void ui_draw_path_header(uint8_t nosd)
     snprintf(path_header, sizeof(path_header), "Path: SD%s", current_path);
   }
   int y = UI_Y + HEADER_TITLE_HEIGHT;
-  draw_rect_spi(UI_X, y, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 1, COLOR_BG);
+  //draw_rect_spi(UI_X, y, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 1, COLOR_BG);
   draw_text(UI_X + 2, y + 2, path_header, COLOR_FG, COLOR_BG);
   draw_line_spi(UI_X, y + PATH_HEADER_HEIGHT - 2, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 2,
                 COLOR_FG);
@@ -329,7 +329,7 @@ static void ui_draw_directory_entry(int entry_idx)
   // Highlight background for selected item
   if (is_selected)
   {
-    draw_rect_spi(UI_X, posY - 1, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT, COLOR_HIGHLIGHT);
+    //draw_rect_spi(UI_X, posY - 1, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT, COLOR_HIGHLIGHT);
   }
 
   // Prepare filename with directory indicator
@@ -383,7 +383,7 @@ static void ui_update_selected_entry(uint8_t last)
   if (last)
   {
     y = entries[last_selected_index % ITEMS_PER_PAGE].y;
-    draw_rect_spi(UI_X, y - 1, UI_X + UI_WIDTH - 1, y + FONT_HEIGHT, COLOR_BG);
+    //draw_rect_spi(UI_X, y - 1, UI_X + UI_WIDTH - 1, y + FONT_HEIGHT, COLOR_BG);
     ui_draw_directory_entry(last_selected_index);
   }
   ui_draw_directory_entry(selected_index);
@@ -401,8 +401,7 @@ static void ui_clear_directory_list(void)
     entries[entry_count].file_size = 0;
   }
 
-  draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1,
-                COLOR_BG);
+  draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1, COLOR_BG);
 
   entry_count = 1;
   selected_index = 0;
@@ -418,8 +417,7 @@ static void ui_draw_directory_list(void)
 
   if (page_index != last_page_index)
   {
-    draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1,
-                  COLOR_BG);
+    draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1,COLOR_BG);
     last_page_index = page_index;
     update_required = 1;
     update_sel = 0;
