@@ -42,9 +42,9 @@
 #define UI_HEIGHT 64
 #define UI_X 0  // Offset from top-left
 #define UI_Y 0
-#define HEADER_TITLE_HEIGHT 20  // Height for the title header
-#define PATH_HEADER_HEIGHT 16   // Height for the current path display
-#define STATUS_BAR_HEIGHT 16    // Height for the status bar
+#define HEADER_TITLE_HEIGHT 10  // Height for the title header (reduced from 20)
+#define PATH_HEADER_HEIGHT 10   // Height for the current path display (reduced from 16)
+#define STATUS_BAR_HEIGHT 10    // Height for the status bar (reduced from 16)
 
 // UI Colors
 #define COLOR_BG BLACK
@@ -72,11 +72,11 @@ typedef struct
 } dir_entry_t;
 
 // UI Layout Constants for file display
-#define FILE_NAME_X (UI_X + 4)
+#define FILE_NAME_X (UI_X + 2)  // Reduced padding from 4 to 2
 #define FILE_NAME_AREA_WIDTH 200
-#define FILE_SIZE_X (UI_X + UI_WIDTH - 70)
-#define FILE_SIZE_AREA_WIDTH 60
-#define CHAR_WIDTH 8
+#define FILE_SIZE_X (UI_X + UI_WIDTH - 50)  // Adjusted for smaller text
+#define FILE_SIZE_AREA_WIDTH 45  // Reduced from 60
+#define CHAR_WIDTH 6  // Updated to match 6x8 font width
 #define FILE_NAME_VISIBLE_CHARS (FILE_NAME_AREA_WIDTH / CHAR_WIDTH)
 #define SCROLL_DELAY_MS 300
 
@@ -270,7 +270,7 @@ static void load_directory(const char *path)
 static void ui_draw_title(void)
 {
   draw_rect_spi(UI_X, UI_Y, UI_X + UI_WIDTH - 1, UI_Y + HEADER_TITLE_HEIGHT, BLACK);
-  draw_text(UI_X + 2, UI_Y + 2, "Loader " PICO_PROGRAM_VERSION_STRING, WHITE, BLACK);
+  draw_text(UI_X + 2, UI_Y + 2, "TBD FW Loader " PICO_PROGRAM_VERSION_STRING, WHITE, BLACK);
 }
 
 static void ui_draw_empty_tip()
