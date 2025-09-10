@@ -176,8 +176,8 @@ int main()
   // Initialize SD card detection pin
   gpio_init(SD_DET_PIN);
   gpio_set_dir(SD_DET_PIN, GPIO_IN);
-  gpio_pull_up(SD_DET_PIN);  // Enable pull-up resistor
-  gpio_set_inover(SD_DET_PIN, GPIO_OVERRIDE_INVERT);
+  //gpio_pull_up(SD_DET_PIN);  // Enable pull-up resistor
+  //gpio_set_inover(SD_DET_PIN, GPIO_OVERRIDE_INVERT); // Invert logic if needed -> this is a bug in the original sw
 
 #if PICO_RP2350
   {
