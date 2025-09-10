@@ -15,8 +15,8 @@
 #include "i2ckbd.h"
 
 // Include font data
-#include "fonts/font1.h"
-unsigned char *MainFont = (unsigned char *) font1;
+#include "fonts/font6x8.h"
+unsigned char *MainFont = (unsigned char *) font6x8;
 
 // Display buffer - 1 bit per pixel, organized in pages
 static uint8_t display_buffer[SSD1309_WIDTH * SSD1309_HEIGHT / 8];

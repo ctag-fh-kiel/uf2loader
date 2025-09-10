@@ -270,7 +270,7 @@ static void load_directory(const char *path)
 static void ui_draw_title(void)
 {
   draw_rect_spi(UI_X, UI_Y, UI_X + UI_WIDTH - 1, UI_Y + HEADER_TITLE_HEIGHT, BLACK);
-  draw_text(UI_X + 2, UI_Y + 2, "PicoCalc UF2 Loader " PICO_PROGRAM_VERSION_STRING, WHITE, BLACK);
+  draw_text(UI_X + 2, UI_Y + 2, "Loader " PICO_PROGRAM_VERSION_STRING, WHITE, BLACK);
 }
 
 static void ui_draw_empty_tip()
@@ -298,7 +298,7 @@ static void ui_draw_path_header(uint8_t nosd)
   char path_header[300];
   if (nosd)
   {
-    snprintf(path_header, sizeof(path_header), "SD card not found");
+    snprintf(path_header, sizeof(path_header), "aSD card not found");
   }
   else
   {
@@ -735,7 +735,8 @@ void text_directory_ui_run(void)
       last_scroll_update = current_time;
     }
 
-    ui_bat_update();
+    //ui_bat_update();
+
 
     // Check for SD card removal during runtime
     if (!sd_card_inserted())
