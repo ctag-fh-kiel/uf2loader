@@ -517,7 +517,7 @@ void move_selection(int dir)
   ui_draw_directory_list();
   if (sd_insert_state)
   {
-    text_directory_ui_set_status("Up/Down to select, Enter to load.");
+    text_directory_ui_set_status("Use left pot");
   }
 }
 
@@ -610,7 +610,7 @@ void text_directory_ui_init(void)
   load_directory(current_path);
   if (sd_insert_state)
   {
-    text_directory_ui_set_status("Up/Down to select, Enter to load.");
+    text_directory_ui_set_status("Use left pot");
     status_repeat = 2;
   }
   else
