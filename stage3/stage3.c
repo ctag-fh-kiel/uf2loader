@@ -74,16 +74,28 @@ uint8_t __attribute__((aligned(1024))) workarea[4 * 1024];
 uintptr_t app_start_offset = 0;
 uint32_t app_size          = 0;
 
+static inline int rom_chain_image_leave_ints_on(uint8_t *workarea_base, uint32_t workarea_size, uint32_t region_base, uint32_t region_size) {
+  rom_chain_image_fn func = (rom_chain_image_fn) rom_func_lookup_inline(ROM_FUNC_CHAIN_IMAGE);
+  bootrom_release_lock(BOOTROM_LOCK_ENABLE);
+  uint32_t interrupt_flags = save_and_disable_interrupts();
+  restore_interrupts_from_disabled(interrupt_flags);
+  int rc = func(workarea_base, workarea_size, region_base, region_size);
+  save_and_disable_interrupts();
+  restore_interrupts_from_disabled(interrupt_flags);
+  bootrom_acquire_lock_blocking(BOOTROM_LOCK_ENABLE);
+  return rc;
+}
+
 void launch_application(void)
 {
   stdio_deinit_all();
   sleep_ms(100);
-  rom_chain_image(workarea, sizeof(workarea), (XIP_BASE + app_start_offset), app_size);
+  rom_chain_image_leave_ints_on(workarea, sizeof(workarea), (XIP_BASE + app_start_offset), app_size);
 }
 
 void launch_application_from_ram(void)
 {
-  rom_chain_image(workarea, sizeof(workarea), SRAM_BASE, 0x1000);
+  rom_chain_image_leave_ints_on(workarea, sizeof(workarea), SRAM_BASE, 0x1000);
 }
 
 #endif
