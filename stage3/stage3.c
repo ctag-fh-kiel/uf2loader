@@ -11,6 +11,8 @@
 #include "uf2.h"
 
 #include "debug.h"
+#include "diskio.h"
+
 
 void _Noreturn infinite_loop(void)
 {
@@ -75,6 +77,7 @@ uint32_t app_size          = 0;
 void launch_application(void)
 {
   stdio_deinit_all();
+  sleep_ms(100);
   rom_chain_image(workarea, sizeof(workarea), (XIP_BASE + app_start_offset), app_size);
 }
 
@@ -91,15 +94,6 @@ enum bootmode_e
   BOOT_SD,
   BOOT_UPDATE,
 };
-
-#define KEY_UP 0xb5
-#define KEY_DOWN 0xb6
-#define KEY_F1 0x81
-#define KEY_F2 0x82
-#define KEY_F3 0x83
-#define KEY_F4 0x84
-#define KEY_F5 0x85
-#define KEY_ENTER 0x0A
 
 enum bootmode_e read_bootmode()
 {
@@ -127,11 +121,16 @@ enum bootmode_e read_bootmode()
         return BOOT_UPDATE;
       default:
         return BOOT_DEFAULT;
-        break;
     }
   }
 
   return BOOT_DEFAULT;
+}
+
+void reset_peripherals()
+{
+  deinit_i2c_kbd();
+  disk_deinitialize();
 }
 
 int main()
@@ -155,7 +154,7 @@ int main()
   if (mode == BOOT_UPDATE)
   {
     DEBUG_PRINT("Entering BOOTSEL mode\n");
-    reset_stm32();
+    reset_peripherals();
     reset_usb_boot(0, 0);
   }
 
@@ -163,7 +162,7 @@ int main()
   if (mode == BOOT_DEFAULT)
   {
     DEBUG_PRINT("Boot application from flash\n");
-    reset_stm32();
+    reset_peripherals();
     launch_application();
   }
 
@@ -192,13 +191,13 @@ int main()
     {
       DEBUG_PRINT("Launch UI\n");
       // launch ui app now in ram
-      reset_stm32();
+      reset_peripherals();
       launch_application_from_ram();
     }
   }
 
   // just fall back to bootsel here on failure until LCD is implemented
   // falling back to the application gave misleading feedback to users
-  reset_stm32();
+  reset_peripherals();
   reset_usb_boot(0, 0);
 }

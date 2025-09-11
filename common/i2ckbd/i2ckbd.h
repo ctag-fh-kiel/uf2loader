@@ -16,6 +16,7 @@
 #define STM32RESET_PIN 40
 
 void init_i2c_kbd();
+void deinit_i2c_kbd();
 int read_i2c_kbd();
 int read_battery();
 void reset_stm32();

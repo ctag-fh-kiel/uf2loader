@@ -271,6 +271,16 @@ DSTATUS disk_status(BYTE drv)
   return Stat;
 }
 
+void disk_deinitialize(void){
+  spi_deinit(SD_SPICH);
+  gpio_deinit(SD_SPI_MISO);
+  gpio_deinit(SD_SPI_MOSI);
+  gpio_deinit(SD_SPI_SCK);
+  gpio_deinit(SD_SPI_CS);
+  Stat = STA_NOINIT;
+  CardType = 0;
+}
+
 /*-----------------------------------------------------------------------*/
 /* Initialize Disk Drive                                                 */
 /*-----------------------------------------------------------------------*/

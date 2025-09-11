@@ -47,6 +47,15 @@ void init_i2c_kbd() {
     i2c_inited = 1;
 }
 
+void deinit_i2c_kbd(){
+    i2c_deinit(I2C_KBD_MOD);
+    i2c_inited = 0;
+    gpio_deinit(I2C_KBD_SCL);
+    gpio_deinit(I2C_KBD_SDA);
+    reset_stm32();
+    gpio_deinit(STM32RESET_PIN);
+}
+
 int read_i2c_kbd() {
     int retval;
     ui_data_t buff;

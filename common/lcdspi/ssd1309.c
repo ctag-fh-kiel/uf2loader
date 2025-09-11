@@ -652,6 +652,15 @@ void lcd_spi_init(void) {
     ssd1309_spi_init();
 }
 
+void lcd_spi_deinit(void){
+    spi_deinit(SSD1309_SPI_INST);
+    gpio_deinit(OLED_RST);
+    gpio_deinit(OLED_DC);
+    gpio_deinit(OLED_CS);
+    gpio_deinit(OLED_SCLK);
+    gpio_deinit(OLED_MOSI);
+}
+
 void lcd_init(void) {
     lcd_spi_init();
     ssd1309_init();

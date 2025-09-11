@@ -153,6 +153,7 @@ void read_buffer_spi(int x1, int y1, int x2, int y2, unsigned char *p);
 
 // SPI low-level functions
 void lcd_spi_init(void);
+void lcd_spi_deinit(void);
 void lcd_spi_raise_cs(void);
 void lcd_spi_lower_cs(void);
 void spi_write_data(unsigned char data);
