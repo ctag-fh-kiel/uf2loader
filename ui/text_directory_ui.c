@@ -42,9 +42,9 @@
 #define UI_HEIGHT 64
 #define UI_X 0  // Offset from top-left
 #define UI_Y 0
-#define HEADER_TITLE_HEIGHT 10  // Height for the title header (reduced from 20)
+#define HEADER_TITLE_HEIGHT 8  // Height for the title header (reduced from 20)
 #define PATH_HEADER_HEIGHT 10   // Height for the current path display (reduced from 16)
-#define STATUS_BAR_HEIGHT 10    // Height for the status bar (reduced from 16)
+#define STATUS_BAR_HEIGHT 8    // Height for the status bar (reduced from 16)
 
 // UI Colors
 #define COLOR_BG BLACK
@@ -270,7 +270,7 @@ static void load_directory(const char *path)
 static void ui_draw_title(void)
 {
   draw_rect_spi(UI_X, UI_Y, UI_X + UI_WIDTH - 1, UI_Y + HEADER_TITLE_HEIGHT, BLACK);
-  draw_text(UI_X + 2, UI_Y + 2, "TBD FW Loader " PICO_PROGRAM_VERSION_STRING, WHITE, BLACK);
+  draw_text(UI_X + 2, UI_Y, "TBD FW Loader " PICO_PROGRAM_VERSION_STRING, WHITE, BLACK);
 }
 
 static void ui_draw_empty_tip()
@@ -329,7 +329,7 @@ static void ui_draw_directory_entry(int entry_idx)
   // Highlight background for selected item
   if (is_selected)
   {
-    draw_rect_spi(UI_X, posY - 1, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT, COLOR_HIGHLIGHT);
+    //draw_rect_spi(UI_X, posY, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT - 2, COLOR_HIGHLIGHT);
   }
 
   // Prepare filename with directory indicator
