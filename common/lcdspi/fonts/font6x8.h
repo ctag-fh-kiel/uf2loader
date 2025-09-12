@@ -2,6 +2,8 @@
 // Font type    : 6x8 pixels, ASCII characters (128 characters)
 // Font size    : 6x8 pixels
 // Font adapted from: https://github.com/fantasticmao/font6x8
+// fantasticmao/font6x8 is licensed under the
+// GNU General Public License v3.0
 
 const unsigned char font6x8[] = {
     0x06, 0x08, 0x00, 0x80,  // width=6, height=8, start_char=0, num_chars=128
