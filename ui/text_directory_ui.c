@@ -329,7 +329,7 @@ static void ui_draw_directory_entry(int entry_idx)
   // Highlight background for selected item
   if (is_selected)
   {
-    //draw_rect_spi(UI_X, posY, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT - 2, COLOR_HIGHLIGHT);
+    draw_rect_spi(UI_X, posY, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT - 2, COLOR_HIGHLIGHT);
   }
 
   // Prepare filename with directory indicator
@@ -372,6 +372,14 @@ static void ui_draw_directory_entry(int entry_idx)
   draw_text(FILE_SIZE_X, posY, size_buffer, is_selected ? COLOR_BG : COLOR_FG,
             is_selected ? COLOR_HIGHLIGHT : COLOR_BG);
 
+
+  // Draw filename and file size
+  //draw_text(FILE_NAME_X, posY, display_buffer, COLOR_FG, COLOR_BG);
+  //draw_text(FILE_SIZE_X, posY, size_buffer, COLOR_FG, COLOR_BG);
+  if (is_selected)
+  {
+    draw_rect_spi(UI_X, posY + FONT_HEIGHT - 2, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT - 1, COLOR_BG);
+  }
 }
 
 /**

@@ -8,7 +8,7 @@
 
 #include <stdbool.h>
 
-#define ITEMS_PER_PAGE 3
+#define ITEMS_PER_PAGE 4
 #define FONT_HEIGHT 8
 #define ENTRY_PADDING 1
 #define BAT_UPDATE_MS 60000
