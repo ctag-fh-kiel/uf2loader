@@ -83,7 +83,7 @@ typedef struct
 #if PICO_RP2040
 #define FW_PATH "/pico1-apps"
 #elif PICO_RP2350
-#define FW_PATH "/pico2-apps"
+#define FW_PATH "/tbd-apps"
 #endif
 
 // Global variables for UI state
@@ -298,15 +298,15 @@ static void ui_draw_path_header(uint8_t nosd)
   char path_header[300];
   if (nosd)
   {
-    snprintf(path_header, sizeof(path_header), "aSD card not found");
+    snprintf(path_header, sizeof(path_header), "SD card not found");
   }
   else
   {
-    snprintf(path_header, sizeof(path_header), "Path: SD%s", current_path);
+    snprintf(path_header, sizeof(path_header), "SD%s", current_path);
   }
   int y = UI_Y + HEADER_TITLE_HEIGHT;
   draw_rect_spi(UI_X, y, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 1, COLOR_BG);
-  draw_text(UI_X + 2, y + 2, path_header, COLOR_FG, COLOR_BG);
+  draw_text(UI_X + 2, y + 1, path_header, COLOR_FG, COLOR_BG);
   draw_line_spi(UI_X, y + PATH_HEADER_HEIGHT - 2, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 2,
                 COLOR_FG);
 }
