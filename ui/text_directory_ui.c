@@ -280,8 +280,8 @@ static void ui_draw_empty_tip()
   draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1,
                 COLOR_BG);
 
-  // draw_rect_spi(UI_X, UI_Y + HEADER_TITLE_HEIGHT+1, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - 2,
-  // COLOR_BG);
+  draw_rect_spi(UI_X, UI_Y + HEADER_TITLE_HEIGHT+1, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - 2,
+  COLOR_BG);
 
   draw_text(UI_X + 2, y + 2, "No .uf2 files in folder", COLOR_FG, COLOR_BG);
   draw_text(UI_X + 2, y + 12 + 2, "Please copy .uf2 files to the", COLOR_FG, COLOR_BG);
@@ -305,7 +305,7 @@ static void ui_draw_path_header(uint8_t nosd)
     snprintf(path_header, sizeof(path_header), "Path: SD%s", current_path);
   }
   int y = UI_Y + HEADER_TITLE_HEIGHT;
-  //draw_rect_spi(UI_X, y, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 1, COLOR_BG);
+  draw_rect_spi(UI_X, y, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 1, COLOR_BG);
   draw_text(UI_X + 2, y + 2, path_header, COLOR_FG, COLOR_BG);
   draw_line_spi(UI_X, y + PATH_HEADER_HEIGHT - 2, UI_X + UI_WIDTH - 1, y + PATH_HEADER_HEIGHT - 2,
                 COLOR_FG);
@@ -329,7 +329,7 @@ static void ui_draw_directory_entry(int entry_idx)
   // Highlight background for selected item
   if (is_selected)
   {
-    //draw_rect_spi(UI_X, posY - 1, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT, COLOR_HIGHLIGHT);
+    draw_rect_spi(UI_X, posY - 1, UI_X + UI_WIDTH - 1, posY + FONT_HEIGHT, COLOR_HIGHLIGHT);
   }
 
   // Prepare filename with directory indicator
@@ -365,11 +365,13 @@ static void ui_draw_directory_entry(int entry_idx)
   format_file_size(entries[entry_idx].file_size, entries[entry_idx].type, size_buffer,
                    sizeof(size_buffer));
 
+
   // Draw filename and file size
   draw_text(FILE_NAME_X, posY, display_buffer, is_selected ? COLOR_BG : COLOR_FG,
             is_selected ? COLOR_HIGHLIGHT : COLOR_BG);
   draw_text(FILE_SIZE_X, posY, size_buffer, is_selected ? COLOR_BG : COLOR_FG,
             is_selected ? COLOR_HIGHLIGHT : COLOR_BG);
+
 }
 
 /**
@@ -383,7 +385,7 @@ static void ui_update_selected_entry(uint8_t last)
   if (last)
   {
     y = entries[last_selected_index % ITEMS_PER_PAGE].y;
-    //draw_rect_spi(UI_X, y - 1, UI_X + UI_WIDTH - 1, y + FONT_HEIGHT, COLOR_BG);
+    draw_rect_spi(UI_X, y - 1, UI_X + UI_WIDTH - 1, y + FONT_HEIGHT, COLOR_BG);
     ui_draw_directory_entry(last_selected_index);
   }
   ui_draw_directory_entry(selected_index);
