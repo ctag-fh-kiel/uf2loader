@@ -6,24 +6,26 @@ static uint8_t i2c_inited = 0;
 
 typedef struct{
     uint16_t pot_adc_values[8]; // raw adc values
-    // absolute positions of the pots, 0..1023
     uint16_t pot_positions[4]; // absolute position 0..1023
-    // pot states, BIT0: fwd, BIT1: bwd, BIT2: fast (not implemented)
     uint8_t pot_states[4]; // BIT0: fwd, BIT1: bwd, BIT2: fast
-    // step sequencer buttons
-    uint16_t d_btns; // BIT0-15: D1-D16, buttons e.g. for step sequencer
+    // 16-bit
+    uint16_t d_btns; // BIT0-15: D1-D16
     uint16_t d_btns_long_press; // BIT0-15: D1-D16
-    // function buttons
-    uint8_t f_btns; // BIT0: F1, BIT1: F2, BIT2: F3, BIT3: F4, BIT4: F5
-    uint8_t f_btns_long_press; // BIT0: F1, BIT1: F2, BIT2: F3, BIT3: F4, BIT4: F5
-    // system control buttons
-    // 0: rec, 1: play, 2: stop, 3: page up, 4: page down, 5: up cursor, 6: left cursor, 7: down cursor, 8: right cursor, 9: endless pot 1 (leftmost), 10: endless pot 2, 11: endless pot 3, 12: endless pot 4 (rightmost)
+    // function buttons are (0: F1, 1: F2, 2: POT1 (left), 3: POT2, 4: POT3, 5: POT4 (right))
+    // 6-bit
+    uint8_t f_btns;
+    uint8_t f_btns_long_press;
+    // mcl buttons are (0: MCL_LEFT, 1: MCL_DOWN, 2: MCL_RIGHT, 3: MCL_UP, 4: MCL_A, 5: MCL_B, 6: MCL_X, 7: MCL_Y, 8: MCL_P, 9: MCL_R, 10: MCL_S1, 11: MCL_S2)
+    // 12-bit
     uint16_t mcl_btns;
-    // BIT0: MCL1, BIT1: MCL2, BIT2: MCL3, BIT3: MCL4, BIT4: MCL5, BIT5: MCL6, BIT6: MCL7, BIT7: MCL8, BIT8: MCL9, BIT9: MCL10, BIT10: MCL11, BIT11: MCL12
     uint16_t mcl_btns_long_press;
-    // BIT0: MCL1, BIT1: MCL2, BIT2: MCL3, BIT3: MCL4, BIT4: MCL5, BIT5: MCL6, BIT6: MCL7, BIT7: MCL8, BIT8: MCL9, BIT9: MCL10, BIT10: MCL11, BIT11: MCL12
+    int16_t accelerometer[3];
     uint32_t systicks; // timestamp
 } ui_data_t;
+
+#define BTN_PG_UP buff.mcl_btns & (1 << 3)
+#define BTN_PG_DOWN buff.mcl_btns & (1 << 1)
+#define BTN_ENTER buff.f_btns_long_press & (1 << 2)
 
 void reset_stm32(){
     // set output pin
@@ -72,7 +74,7 @@ int read_i2c_kbd() {
     }
 
     // enter
-    if (buff.mcl_btns_long_press & (1 << 9)) {
+    if (BTN_ENTER) {
         if (!enter){
             enter = true;
             return 0x0A;
@@ -82,7 +84,7 @@ int read_i2c_kbd() {
     }
 
     // page up
-    if (buff.mcl_btns & (1 << 3)){
+    if (BTN_PG_UP){
         if (!page_up){
             page_up = true;
             return 0xb3;
@@ -93,7 +95,7 @@ int read_i2c_kbd() {
     }
 
     // page down
-    if (buff.mcl_btns & (1 << 4)){
+    if (BTN_PG_DOWN){
         if (!page_down){
             page_down = true;
             return 0xb4;
