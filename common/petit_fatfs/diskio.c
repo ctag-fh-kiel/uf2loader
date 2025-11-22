@@ -46,6 +46,7 @@
 #define SD_SPI_MOSI     3
 #define SD_SPI_MISO     4
 #define SD_SPI_CS       7
+#define SD_RESET_PIN 17
 
 #define SD_SPI_BAUDRATE_INIT (300 * 1000)
 #define SD_SPI_BAUDRATE (20 * 1000 * 1000)
@@ -277,6 +278,12 @@ void disk_deinitialize(void){
   gpio_deinit(SD_SPI_MOSI);
   gpio_deinit(SD_SPI_SCK);
   gpio_deinit(SD_SPI_CS);
+  // power-cycle sd
+  gpio_put(SD_RESET_PIN, 1);
+  sleep_us(100000); /* 100ms */
+  gpio_put(SD_RESET_PIN, 0);
+  sleep_us(100000); /* 100ms */
+  gpio_deinit(SD_RESET_PIN);
   Stat = STA_NOINIT;
   CardType = 0;
 }
@@ -293,6 +300,7 @@ DSTATUS disk_initialize(void)
 
   sleep_us(10000); /* 10ms */
 
+
   // Enable SPI at 300khz and connect to GPIOs
   spi_init(SD_SPICH, SD_SPI_BAUDRATE_INIT);
   gpio_set_function(SD_SPI_MISO, GPIO_FUNC_SPI);
@@ -302,6 +310,13 @@ DSTATUS disk_initialize(void)
   gpio_init(SD_SPI_CS);
   CS_H();
   gpio_set_dir(SD_SPI_CS, GPIO_OUT);
+
+  // power-cycle sd
+  gpio_set_dir(SD_RESET_PIN, GPIO_OUT);
+  gpio_put(SD_RESET_PIN, 1);
+  sleep_us(100000); /* 100ms */
+  gpio_put(SD_RESET_PIN, 0);
+  sleep_us(100000); /* 100ms */
 
   for (n = 10; n; n--)
     rcvr_mmc(buf, 1); /* Apply 80 dummy clocks and the card gets ready to receive command */

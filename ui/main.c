@@ -36,6 +36,8 @@
 
 #define DEBOUNCE_LIMIT 50
 
+
+
 // SD card guaranteed present on initial startup
 bool sd_insert_state = true;
 
@@ -82,10 +84,22 @@ void fs_deinit(void)
     blockdevice_sd_free(sd);
     sd = NULL;
   }
+  gpio_put(SD_RESET_PIN, 1);
+  sleep_us(100000); /* 100ms */
+  gpio_put(SD_RESET_PIN, 0);
+  sleep_us(100000); /* 100ms */
+  gpio_deinit(SD_RESET_PIN);
 }
 
 bool fs_init(void)
 {
+  // power-cycle sd
+  gpio_set_dir(SD_RESET_PIN, GPIO_OUT);
+  gpio_put(SD_RESET_PIN, 1);
+  sleep_us(100000); /* 100ms */
+  gpio_put(SD_RESET_PIN, 0);
+  sleep_us(100000); /* 100ms */
+
   DEBUG_PRINT("fs init SD\n");
   sd = blockdevice_sd_create(spi0, SD_MOSI_PIN, SD_MISO_PIN, SD_SCLK_PIN, SD_CS_PIN,
                              125000000 / 2 / 4,  // 15.6MHz

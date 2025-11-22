@@ -7,7 +7,8 @@
 #define SD_MOSI_PIN     3
 #define SD_MISO_PIN     4
 #define SD_CS_PIN       7
-#define SD_DET_PIN 8
+#define SD_RESET_PIN    17
+#define SD_DET_PIN      8
 
 #define LCD_SPI1    1
 #define LCD_SCK_PIN 10
