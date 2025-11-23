@@ -43,10 +43,11 @@
 #include "sdmmc.h"
 
 #define SD_SPICH spi0
-#define SD_SPI_MISO 16
-#define SD_SPI_CS 17
-#define SD_SPI_SCK 18
-#define SD_SPI_MOSI 19
+#define SD_SPI_SCK     2
+#define SD_SPI_MOSI     3
+#define SD_SPI_MISO     4
+#define SD_SPI_CS       7
+#define SD_RESET_PIN 17
 
 #define SD_SPI_BAUDRATE_INIT (300 * 1000)
 #define SD_SPI_BAUDRATE (20 * 1000 * 1000)
@@ -295,6 +296,13 @@ bool MMC_disk_initialize(void)
   gpio_init(SD_SPI_CS);
   CS_H();
   gpio_set_dir(SD_SPI_CS, GPIO_OUT);
+
+  // power-cycle sd
+  gpio_set_dir(SD_RESET_PIN, GPIO_OUT);
+  gpio_put(SD_RESET_PIN, 1);
+  sleep_us(100000); /* 100ms */
+  gpio_put(SD_RESET_PIN, 0);
+  sleep_us(100000); /* 100ms */
 
   for (n = 10; n; n--)
     rcvr_mmc(buf, 1); /* Apply 80 dummy clocks and the card gets ready to receive command */
