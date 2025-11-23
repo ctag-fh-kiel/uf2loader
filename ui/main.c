@@ -34,37 +34,11 @@
 #include "uf2.h"
 #include "ui.h"
 
-#define DEBOUNCE_LIMIT 50
+bool sd_insert_state = false;
 
-
-
-// SD card guaranteed present on initial startup
-bool sd_insert_state = true;
-
-bool sd_card_inserted(void)
+bool  sd_card_inserted(void)
 {
-  static uint32_t debounce = 0;
-
-  bool new_state = gpio_get(SD_DET_PIN);
-
-  if (!new_state)
-  {
-    debounce = 0;
-    sd_insert_state = false;
-  }
-  else if (!sd_insert_state && new_state)
-  {
-    // FIXME: should just use system time instead of a loop count
-    if (debounce >= DEBOUNCE_LIMIT)
-    {
-      sd_insert_state = true;
-    }
-    else
-    {
-      debounce++;
-    }
-  }
-
+  sd_insert_state = !gpio_get(SD_DET_PIN);
   return sd_insert_state;
 }
 
@@ -84,21 +58,10 @@ void fs_deinit(void)
     blockdevice_sd_free(sd);
     sd = NULL;
   }
-  gpio_put(SD_RESET_PIN, 1);
-  sleep_us(100000); /* 100ms */
-  gpio_put(SD_RESET_PIN, 0);
-  sleep_us(100000); /* 100ms */
-  gpio_deinit(SD_RESET_PIN);
 }
 
 bool fs_init(void)
 {
-  // power-cycle sd
-  gpio_set_dir(SD_RESET_PIN, GPIO_OUT);
-  gpio_put(SD_RESET_PIN, 1);
-  sleep_us(100000); /* 100ms */
-  gpio_put(SD_RESET_PIN, 0);
-  sleep_us(100000); /* 100ms */
 
   DEBUG_PRINT("fs init SD\n");
   sd = blockdevice_sd_create(spi0, SD_MOSI_PIN, SD_MISO_PIN, SD_SCLK_PIN, SD_CS_PIN,
@@ -198,6 +161,13 @@ int main()
   uart_init(uart0, 115200);
   uart_set_format(uart0, 8, 1, UART_PARITY_NONE);  // 8-N-1
   uart_set_fifo_enabled(uart0, false);
+
+  // power-cycle sd
+  gpio_set_dir(SD_RESET_PIN, GPIO_OUT);
+  gpio_put(SD_RESET_PIN, 1);
+  sleep_us(100000); /* 100ms */
+  gpio_put(SD_RESET_PIN, 0);
+  sleep_us(100000); /* 100ms */
 
   // Initialize SD card detection pin
   gpio_init(SD_DET_PIN);
