@@ -447,7 +447,7 @@ static void ui_draw_status_bar(void)
   int y = UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT;
   draw_rect_spi(UI_X, y, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - 1, COLOR_BG);
   draw_line_spi(UI_X, y, UI_X + UI_WIDTH - 1, y, COLOR_FG);
-  char truncated_message[UI_WIDTH / 8];
+  char truncated_message[UI_WIDTH / 6]; // 6 ist font width
   strlcpy(truncated_message, status_message, sizeof(truncated_message));
   draw_text(UI_X + 2, y + 2, truncated_message, COLOR_FG, COLOR_BG);
 }
@@ -492,7 +492,7 @@ static void ui_set_default_status()
   {
     if (sd_insert_state)
     {
-      text_directory_ui_set_status("Up/Down to select, Enter to load.");
+      text_directory_ui_set_status("Use left pot");
       // ui_draw_status_bar();
     }
   }
