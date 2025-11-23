@@ -106,16 +106,21 @@ int read_i2c_kbd() {
     }
 
     static uint16_t last_pot_position = 0;
-    // up
-    if (last_pot_position > buff.pot_positions[0] + 20){
-        last_pot_position = buff.pot_positions[0];
-        return 0xb5;
-    }
-    // down
-    if (last_pot_position < buff.pot_positions[0] - 20){
+    // Calculate circular difference
+    int16_t diff = (int16_t)(buff.pot_positions[0] - last_pot_position);
+    if (diff > 512) diff -= 1024;
+    else if (diff < -512) diff += 1024;
+    // up (increasing, including wrap)
+    if (diff > 20) {
         last_pot_position = buff.pot_positions[0];
         return 0xb6;
     }
+    // down (decreasing, including wrap)
+    if (diff < -20) {
+        last_pot_position = buff.pot_positions[0];
+        return 0xb5;
+    }
+
 
     return -1;
 }

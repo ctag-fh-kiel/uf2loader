@@ -89,12 +89,50 @@ bool fs_init(void)
   return true;
 }
 
-void reboot(void) {
 #if ENABLE_USB
-  usb_msc_init();
+static bool usb_msc_requested = false;
+static bool usb_msc_was_connected = false;
+#endif
+
+void request_usb_msc_enable(void)
+{
+#if ENABLE_USB
+  if (!usb_msc_requested)
+  {
+    usb_msc_requested = true;
+    text_directory_ui_set_status("USB on, connect cord!");
+    usb_msc_init();
+  }
+#endif
+}
+
+void request_usb_msc_disable(void)
+{
+#if ENABLE_USB
+  if (usb_msc_requested)
+  {
+    usb_msc_requested = false;
+    usb_msc_stop();
+    text_directory_ui_set_status("USB disabled");
+  }
+#endif
+}
+
+bool is_usb_msc_enabled(void)
+{
+#if ENABLE_USB
+  return usb_msc_requested;
+#else
+  return false;
+#endif
+}
+
+void reboot(void)
+{
+#if ENABLE_USB
+  usb_msc_stop();
 #endif
   fs_deinit();
-
   watchdog_reboot(0, 0, 0);
 }
 
@@ -207,10 +245,6 @@ int main()
     reboot();
   }
 
-#if ENABLE_USB
-  usb_msc_init();
-#endif
-
   text_directory_ui_init();
   text_directory_ui_set_final_callback(final_selection_callback);
 
@@ -226,7 +260,21 @@ int main()
   {
     text_directory_ui_run();
 #if ENABLE_USB
-    tud_task();
+    usb_msc_poll_connection();
+    if (usb_msc_disable_pending())
+    {
+      request_usb_msc_disable();
+      text_directory_ui_set_status("USB disconnected");
+    }
+    if (usb_msc_unplug_pending())
+    {
+      request_usb_msc_disable();
+      text_directory_ui_set_status("USB unplugged");
+    }
+    if (usb_msc_is_active())
+    {
+      tud_task();
+    }
 #endif
   }
 }

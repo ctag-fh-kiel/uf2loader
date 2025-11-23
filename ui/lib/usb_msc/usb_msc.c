@@ -17,12 +17,20 @@ bool sd_card_inserted(void);
 // Block devices and filesystems
 static uint16_t msc_block_size = 512;
 
+static bool msc_active = false;
+static bool msc_disable_request = false;
+static bool msc_unplug_request = false;
+static bool msc_last_mounted = false;
+
 void usb_msc_init(void)
 {
-  // Initialize TinyUSB device stack
+  if (msc_active) return;
   tusb_rhport_init_t dev_init = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_AUTO};
-
   tusb_init(BOARD_TUD_RHPORT, &dev_init);
+  msc_active = true;
+  msc_disable_request = false;
+  msc_unplug_request = false;
+  msc_last_mounted = false;
 } /* usb_msc_init */
 
 // --------------------------------------------------------------------
@@ -35,6 +43,7 @@ static bool is_mounted = false;
 void tud_mount_cb(void)
 {
   is_mounted = true;
+  msc_unplug_request = false;
 }
 
 // Invoked when device is unmounted by the host
@@ -42,6 +51,7 @@ void tud_mount_cb(void)
 void tud_umount_cb(void)
 {
   is_mounted = false;
+  msc_unplug_request = true;
 }
 
 // Invoked to determine max LUN
@@ -91,6 +101,11 @@ bool tud_msc_start_stop_cb(uint8_t lun, uint8_t power_condition, bool start, boo
 {
   (void)lun;
   (void)power_condition;
+
+  if (load_eject && !start)
+  {
+    msc_disable_request = true;
+  }
 
   if (load_eject)
   {
@@ -157,6 +172,11 @@ bool tud_msc_test_unit_ready_cb(uint8_t lun)
     tud_msc_set_sense(lun, SCSI_SENSE_NOT_READY, 0x3A, 0x00);
     return false;
   }
+  if (!msc_active)
+  {
+    tud_msc_set_sense(lun, SCSI_SENSE_NOT_READY, 0x04, 0x00);
+    return false;
+  }
   return true;
 }
 
@@ -182,5 +202,54 @@ int32_t tud_msc_scsi_cb(uint8_t lun, uint8_t const scsi_cmd[16], void *buffer, u
 // Returns true if MSC interface is currently mounted/connected to a host
 bool usb_msc_is_mounted(void) { return is_mounted && tud_ready(); }
 
+bool usb_msc_is_active(void) { return msc_active; }
+
+void usb_msc_poll_connection(void)
+{
+  bool ready = tud_ready();
+
+  if (!msc_active)
+  {
+    msc_last_mounted = ready;
+    return;
+  }
+
+  if (!ready && msc_last_mounted)
+  {
+    msc_unplug_request = true;
+  }
+
+  if (ready)
+  {
+    msc_unplug_request = false;
+  }
+
+  msc_last_mounted = ready;
+}
+
+bool usb_msc_disable_pending(void)
+{
+  bool pending = msc_disable_request;
+  msc_disable_request = false;
+  return pending;
+}
+
+bool usb_msc_unplug_pending(void)
+{
+  bool pending = msc_unplug_request;
+  msc_unplug_request = false;
+  return pending;
+}
+
 // Stops the USB Mass Storage Class interface
-void usb_msc_stop(void) { tud_disconnect(); }
+void usb_msc_stop(void)
+{
+  if (!msc_active) return;
+  tud_disconnect();
+  tud_deinit(BOARD_TUD_RHPORT);
+  msc_active = false;
+  is_mounted = false;
+  msc_disable_request = false;
+  msc_unplug_request = false;
+  msc_last_mounted = false;
+}

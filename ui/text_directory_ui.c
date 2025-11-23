@@ -241,6 +241,28 @@ static void load_directory(const char *path)
   }
   f_closedir(&dir);
   selected_index = 0;
+
+  // this is when directory navigation is enabled
+  if (strcmp(path, FW_PATH) != 0)
+  {
+    strlcpy(entries[entry_count].name, "..", sizeof(entries[entry_count].name));
+    entries[entry_count].type = ENTRY_IS_DIR;
+    entries[entry_count].file_size = 0;
+    entry_count++;
+  }
+  // Insert special USB entry at root
+#if ENABLE_USB
+  if (strcmp(path, FW_PATH) == 0)
+  {
+    if (!usb_msc_is_active())
+    {
+      strlcpy(entries[entry_count].name, "[Enable USB]", sizeof(entries[entry_count].name));
+      entries[entry_count].type = ENTRY_IS_DIR;
+      entries[entry_count].file_size = 0;
+      entry_count++;
+    }
+  }
+#endif
 }
 
 // Draw the title header
@@ -311,8 +333,17 @@ static void ui_draw_directory_entry(int entry_idx)
 
   // Prepare filename with directory indicator
   char full_file_name[300];
-  snprintf(full_file_name, sizeof(full_file_name), "%s%s", entries[entry_idx].name,
-           (entries[entry_idx].type == ENTRY_IS_DIR) ? "/" : "");
+  if (strcmp(entries[entry_idx].name, "[Enable USB]") == 0)
+  {
+    snprintf(full_file_name, sizeof(full_file_name), "%s%s",
+             usb_msc_is_active() ? "[USB enabled]" : "[Enable USB]",
+             "");
+  }
+  else
+  {
+    snprintf(full_file_name, sizeof(full_file_name), "%s%s", entries[entry_idx].name,
+             (entries[entry_idx].type == ENTRY_IS_DIR) ? "/" : "");
+  }
 
   // Prepare display text with scrolling for selected items
   char display_buffer[300];
@@ -339,8 +370,15 @@ static void ui_draw_directory_entry(int entry_idx)
 
   // Format and display file size
   char size_buffer[20];
-  format_file_size(entries[entry_idx].file_size, entries[entry_idx].type, size_buffer,
-                   sizeof(size_buffer));
+  if (strcmp(entries[entry_idx].name, "[Enable USB]") == 0)
+  {
+    size_buffer[0] = '\0';
+  }
+  else
+  {
+    format_file_size(entries[entry_idx].file_size, entries[entry_idx].type, size_buffer,
+                     sizeof(size_buffer));
+  }
 
   // Draw filename and file size
   draw_text(FILE_NAME_X, posY, display_buffer, is_selected ? COLOR_BG : COLOR_FG,
@@ -358,6 +396,11 @@ static void ui_draw_directory_entry(int entry_idx)
   }
 }
 
+static bool entry_visible_on_page(int index)
+{
+  return index >= page_index && index < page_index + ITEMS_PER_PAGE;
+}
+
 /**
  * Update only the selected entry row
  * This is an optimization to avoid redrawing the entire directory list
@@ -365,14 +408,24 @@ static void ui_draw_directory_entry(int entry_idx)
  */
 static void ui_update_selected_entry()
 {
+  if (entry_count <= 0) return;
+
   if (last_selected_index != selected_index)
   {
-    uint16_t y = entries[last_selected_index % ITEMS_PER_PAGE].y;
-    draw_rect_spi(UI_X, y - 1, UI_X + UI_WIDTH - 1, y + FONT_HEIGHT, COLOR_BG);
-    ui_draw_directory_entry(last_selected_index);
+    if (last_selected_index >= 0 && last_selected_index < entry_count &&
+        entry_visible_on_page(last_selected_index))
+    {
+      uint16_t y = entries[last_selected_index].y;
+      draw_rect_spi(UI_X, y - 1, UI_X + UI_WIDTH - 1, y + FONT_HEIGHT, COLOR_BG);
+      ui_draw_directory_entry(last_selected_index);
+    }
     last_selected_index = selected_index;
   }
-  ui_draw_directory_entry(selected_index);
+
+  if (entry_visible_on_page(selected_index))
+  {
+    ui_draw_directory_entry(selected_index);
+  }
 }
 
 static void ui_scroll_selected_entry()
@@ -402,12 +455,13 @@ static void ui_clear_directory_list(void)
 
   for (int i = 1; i < entry_count; i++)
   {
-    strlcpy(entries[entry_count].name, "", sizeof(entries[entry_count].name));
-    entries[entry_count].type = 0;
-    entries[entry_count].file_size = 0;
+    strlcpy(entries[i].name, "", sizeof(entries[i].name));
+    entries[i].type = 0;
+    entries[i].file_size = 0;
   }
 
-  draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1, COLOR_BG);
+  draw_rect_spi(UI_X, y_start, UI_X + UI_WIDTH - 1, UI_Y + UI_HEIGHT - STATUS_BAR_HEIGHT - 1,
+                COLOR_BG);
 
   entry_count = 1;
   last_selected_index = 0;
@@ -512,14 +566,25 @@ static void ui_refresh(void)
 
 void move_selection(int dir)
 {
-  last_selected_index = selected_index;
+  if (entry_count == 0) return;
 
-  selected_index = (selected_index + dir) % entry_count;
-  if (selected_index < 0)
+  int new_index = selected_index + dir;
+  if (new_index < 0)
   {
-    selected_index += entry_count;
+    new_index = 0;
+  }
+  else if (new_index >= entry_count)
+  {
+    new_index = entry_count - 1;
   }
 
+  if (new_index == selected_index)
+  {
+    return;
+  }
+
+  last_selected_index = selected_index;
+  selected_index = new_index;
   ui_draw_directory_list();
 }
 
@@ -561,15 +626,26 @@ void process_key_event()
     case KEY_ENTER:
       if (entry_count == 0)
       {
-        // directly load app from flash
         final_callback(NULL);
       }
       if (entry_count > 0)
       {
+        if (strcmp(entries[selected_index].name, "[Enable USB]") == 0)
+        {
+          request_usb_msc_enable();
+          break;
+        }
         switch (entries[selected_index].type)
         {
           case ENTRY_IS_DIR:
-            enter_dir();
+            if (strcmp(entries[selected_index].name, "..") == 0)
+            {
+              leave_dir();
+            }
+            else
+            {
+              enter_dir();
+            }
             break;
           case ENTRY_IS_LAST_APP:
             if (final_callback)
@@ -678,8 +754,14 @@ void ui_disconnect_sd()
   while (usb_msc_is_mounted())
   {
     tud_task();
+    if (usb_msc_disable_pending())
+    {
+      text_directory_ui_set_status("USB disconnected");
+      break;
+    }
     __wfi();
   }
+  request_usb_msc_disable();
 #endif
 
   // Once reinserted, update the UI and reinitialize filesystem
