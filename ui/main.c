@@ -19,14 +19,19 @@
 
 #include "hardware/gpio.h"
 #include "debug.h"
+#include "i2ckbd.h"
 #include "lcdspi.h"
 #include <hardware/flash.h>
 #include <hardware/watchdog.h>
 #include "config.h"
 
-#include "blockdevice/sd.h"
-#include "filesystem/fat.h"
-#include "filesystem/vfs.h"
+#include "ff.h"
+
+#if ENABLE_USB
+#include "usb_msc.h"
+#include "tusb.h"
+#endif
+
 #include "text_directory_ui.h"
 #include "key_event.h"
 
@@ -34,48 +39,63 @@
 #include "uf2.h"
 #include "ui.h"
 
-bool sd_insert_state = false;
+FATFS fat;
 
-bool  sd_card_inserted(void)
+#define DEBOUNCE_LIMIT 25
+
+// SD card guaranteed present on initial startup
+bool sd_insert_state = true;
+
+bool sd_card_inserted(void)
 {
-  sd_insert_state = !gpio_get(SD_DET_PIN);
+  static uint32_t debounce = 0;
+
+  bool new_state = gpio_get(SD_DET_PIN);
+
+  if (!new_state)
+  {
+    debounce = 0;
+    sd_insert_state = false;
+  }
+  else if (!sd_insert_state && new_state)
+  {
+    // FIXME: should just use system time instead of a loop count
+    if (debounce >= DEBOUNCE_LIMIT)
+    {
+      sd_insert_state = true;
+    }
+    else
+    {
+      debounce++;
+    }
+  }
+
   return sd_insert_state;
 }
 
-blockdevice_t *sd = NULL;
-filesystem_t *fat = NULL;
-
-void fs_deinit(void)
-{
-  fs_unmount("/");
-  if (fat)
-  {
-    filesystem_fat_free(fat);
-    fat = NULL;
-  }
-  if (sd)
-  {
-    blockdevice_sd_free(sd);
-    sd = NULL;
-  }
-}
+void fs_deinit(void) { f_unmount("/"); }
 
 bool fs_init(void)
 {
-
   DEBUG_PRINT("fs init SD\n");
-  sd = blockdevice_sd_create(spi0, SD_MOSI_PIN, SD_MISO_PIN, SD_SCLK_PIN, SD_CS_PIN,
-                             125000000 / 2 / 4,  // 15.6MHz
-                             true);
-  fat = filesystem_fat_create();
-  int res = fs_mount("/", fat, sd);
-  if (res < 0)
+  FRESULT res = f_mount(&fat, "/", 1);
+  if (res != FR_OK)
   {
-    DEBUG_PRINT("mount err: %s\n", strerror(errno));
+    DEBUG_PRINT("mount err: %s\n", res);
     fs_deinit();
     return false;
   }
+
   return true;
+}
+
+void reboot(void) {
+#if ENABLE_USB
+  usb_msc_init();
+#endif
+  fs_deinit();
+
+  watchdog_reboot(0, 0, 0);
 }
 
 void load_firmware_by_path(const char *path)
@@ -90,9 +110,8 @@ void load_firmware_by_path(const char *path)
     case UF2_LOADED:
       text_directory_ui_set_status("Launching...");
       DEBUG_PRINT("launching app\n");
-      sleep_ms(100);
       // trigger a reboot - stage3 will launch the app
-      watchdog_reboot(0, 0, 0);
+      reboot();
       break;
     case UF2_WRONG_PLATFORM:
       text_directory_ui_set_status("ERR: Not for this device");
@@ -101,18 +120,6 @@ void load_firmware_by_path(const char *path)
     case UF2_BAD:
       text_directory_ui_set_status("ERR: Bad UF2 file");
       DEBUG_PRINT("bad uf2\n");
-      break;
-    case UF2_INVALID_BOOTLOADER:
-      text_directory_ui_set_status("ERR: Invalid bootloader");
-      DEBUG_PRINT("invalid bootloader\n");
-      break;
-    case UF2_FAILED_TO_OPEN:
-      text_directory_ui_set_status("ERR: Failed to open file");
-      DEBUG_PRINT("failed to open file\n");
-      break;
-    case UF2_ERASE_FAILED:
-      text_directory_ui_set_status("ERR: Flash erase failed");
-      DEBUG_PRINT("flash erase failed\n");
       break;
     default:
       text_directory_ui_set_status("ERR: Unexpected error");
@@ -129,7 +136,7 @@ void final_selection_callback(const char *path)
   if (path == NULL)
   {
     // Reboot into current app
-    watchdog_reboot(0, 0, 0);
+    reboot();
   }
 
   // Trigger firmware loading with the selected path
@@ -148,8 +155,6 @@ void final_selection_callback(const char *path)
 
   snprintf(status_message, sizeof(status_message), "SEL: %s", path);
   text_directory_ui_set_status(status_message);
-
-  sleep_ms(200);
 
   load_firmware_by_path(path);
 }
@@ -173,7 +178,7 @@ int main()
   gpio_init(SD_DET_PIN);
   gpio_set_dir(SD_DET_PIN, GPIO_IN);
   //gpio_pull_up(SD_DET_PIN);  // Enable pull-up resistor
-  //gpio_set_inover(SD_DET_PIN, GPIO_OVERRIDE_INVERT); // Invert logic if needed -> this is a bug in the original sw
+  gpio_set_inover(SD_DET_PIN, GPIO_OVERRIDE_INVERT);
 
 #if PICO_RP2350
   {
@@ -183,10 +188,11 @@ int main()
 
     if (!bl_app_partition_get_info(workarea, sizeof(workarea), &app_start_offset, &app_size))
     {
+      // FIXME: this should be an explicit infinite loop...
       return false;
     }
     // After this 0x10000000 should be remapped to the start of the app partition
-    bl_remap_flash(app_start_offset);
+    bl_remap_flash(app_start_offset, app_size);
   }
 #endif
 
@@ -198,8 +204,12 @@ int main()
     text_directory_ui_set_status("Failed to mount SD card!");
     DEBUG_PRINT("Failed to mount SD card\n");
     sleep_ms(2000);
-    watchdog_reboot(0, 0, 0);
+    reboot();
   }
+
+#if ENABLE_USB
+  usb_msc_init();
+#endif
 
   text_directory_ui_init();
   text_directory_ui_set_final_callback(final_selection_callback);
@@ -211,5 +221,12 @@ int main()
     // drain the keypad input buffer
   }
 
-  text_directory_ui_run();
+  text_directory_ui_update_title();
+  while (true)
+  {
+    text_directory_ui_run();
+#if ENABLE_USB
+    tud_task();
+#endif
+  }
 }

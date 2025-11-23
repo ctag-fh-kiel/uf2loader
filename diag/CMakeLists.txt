@@ -4,7 +4,7 @@ add_executable(diag diag.c)
 
 pico_set_program_name(diag "bl-diagnostic")
 pico_set_program_description(diag "Diagnostics for uf2loader")
-pico_set_program_version(diag "2.2")
+pico_set_program_version(diag "2.3")
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(diag 0)
@@ -28,11 +28,9 @@ target_compile_definitions(diag PRIVATE
 # Add the standard library to the build
 target_link_libraries(diag
     pico_stdlib
-    boot_picobin_headers
     hardware_gpio
     petit_fatfs
     i2ckbd
-    bootloader
     lcdspi
 )
 
