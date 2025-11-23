@@ -142,13 +142,13 @@ static void format_file_size(off_t size, int type, char *buf, size_t buf_size)
   else if (size >= 1024 * 1024)
   {
     double mb = size / (1024.0 * 1024.0);
-    snprintf(buf, buf_size, "%.1fMB", mb);
+    snprintf(buf, buf_size, "%.1fMiB", mb);
   }
   else
   {
     int kb = size / 1024;
     if (kb < 1) kb = 1;
-    snprintf(buf, buf_size, "%dKB", kb);
+    snprintf(buf, buf_size, "%dKiB", kb);
   }
 }
 
@@ -224,7 +224,7 @@ static void load_directory(const char *path)
     if (fno.fname[0] == 0) break;                                // end of dir
     if (fno.fname[0] == '.') continue;                           // hide dotfiles
     if (fno.fattrib & AM_HID || fno.fattrib & AM_SYS) continue;  // hide hidden files
-    if (has_suffix(fno.fname, ".uf2") == false) continue;        // hide non uf2 files
+    if (!(fno.fattrib & AM_DIR) && has_suffix(fno.fname, ".uf2") == false) continue;
 
     strlcpy(entries[entry_count].name, fno.fname, sizeof(entries[entry_count].name));
 
