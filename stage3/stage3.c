@@ -100,12 +100,6 @@ void launch_application_from_ram(void)
 
 #endif
 
-enum bootmode_e
-{
-  BOOT_DEFAULT,
-  BOOT_SD,
-  BOOT_UPDATE,
-};
 
 enum bootmode_e read_bootmode()
 {
