@@ -49,7 +49,7 @@
 #define SD_RESET_PIN 17
 
 #define SD_SPI_BAUDRATE_INIT (300 * 1000)
-#define SD_SPI_BAUDRATE (20 * 1000 * 1000)
+#define SD_SPI_BAUDRATE (25 * 1000 * 1000)
 
 #define CS_H() gpio_put(SD_SPI_CS, 1) /* Set MMC CS "high" */
 #define CS_L() gpio_put(SD_SPI_CS, 0) /* Set MMC CS "low" */
